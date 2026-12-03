@@ -31,3 +31,8 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Additional Local Configuration ###
+.run/
+config/application-local.properties
+config/application-secrets.properties
