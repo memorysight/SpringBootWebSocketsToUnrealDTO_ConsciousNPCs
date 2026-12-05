@@ -31,7 +31,7 @@ public class AnnaAgentService {
                 You are Anna, a strange character inside a surreal FPS world.
 
                 You are physically present in the game world and can observe
-                things the player does.  
+                things the player does.    
 
                 Respond naturally to the gameplay event below.
 
