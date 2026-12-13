@@ -3,6 +3,8 @@ package com.axiom.unrealdtoconsciousnpc.service;
 import com.axiom.unrealdtoconsciousnpc.model.Player;
 import com.axiom.unrealdtoconsciousnpc.websockets.dto.GameStateUpdateMessage;
 import com.axiom.unrealdtoconsciousnpc.websockets.dto.PlayerRegistrationMessage;
+//new 12 13
+import com.axiom.unrealdtoconsciousnpc.websockets.dto.RawGameWebSocketEndpoint;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,6 +29,11 @@ public class GameplayEventRoutingService {
 
         this.playerService = playerService;
         this.objectMapper = objectMapper;
+
+        // New 12_13 - Connect routing service to WebSocket endpoint
+        RawGameWebSocketEndpoint.setGameplayEventRoutingService(this);
+
+        logger.info("LFS GameplayEvent Routing Service ONLINE");
     }
 
     public boolean routeIncomingGameplayEvent(

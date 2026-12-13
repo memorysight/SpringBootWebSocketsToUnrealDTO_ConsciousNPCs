@@ -12,6 +12,8 @@ import jakarta.websocket.Session;
 import jakarta.websocket.server.ServerEndpoint;
 
 import com.axiom.unrealdtoconsciousnpc.websockets.agent.AnnaAgentService;
+//new 12_13
+import com.axiom.unrealdtoconsciousnpc.service.GameplayEventRoutingService;
 
 import java.io.IOException;
 
@@ -21,6 +23,15 @@ import java.io.IOException;
 
 
 public class RawGameWebSocketEndpoint {
+
+    // New 12_13 - Gameplay persistence routing
+    private static GameplayEventRoutingService gameplayEventRoutingService;
+
+    public static void setGameplayEventRoutingService(
+            GameplayEventRoutingService service) {
+
+        gameplayEventRoutingService = service;
+    }
 
     private static AnnaAgentService annaAgentService;
 
@@ -42,33 +53,49 @@ public class RawGameWebSocketEndpoint {
     @OnMessage
     public void onMessage(String message, Session session) {
 
-        // Existing incoming Unreal event
-        logger.info("RAW WS: Received message from session {}: {}",
-                session.getId(), message);
-
-        // NEW:
-        // Ask Anna's agent what she thinks about this event.
-        String annaResponse = annaAgentService.generateResponse(message);
-
-        // NEW:
-        // Spring console ONLY.
-        logger.info("ANNA AGENT RESPONSE: {}", annaResponse);
+        logger.info(
+                "RAW WS: Received message from session {}: {}",
+                session.getId(),
+                message);
 
         try {
 
-            // LEAVE OUR KNOWN-GOOD RESPONSE ALONE.
+            if (gameplayEventRoutingService == null) {
+                logger.error("GameplayEventRoutingService is unavailable");
+                return;
+            }
+
+            // New 12_13 - Route gameplay event before invoking Anna
+            boolean shouldAnnaRespond =
+                    gameplayEventRoutingService
+                            .routeIncomingGameplayEvent(message);
+
+            if (!shouldAnnaRespond) {
+
+                logger.info(
+                        "Gameplay event processed without Anna dialogue");
+
+                return;
+            }
+
+            // Preserve existing Anna response functionality
+            String annaResponse =
+                    annaAgentService.generateResponse(message);
+
+            logger.info("ANNA AGENT RESPONSE: {}", annaResponse);
+
             session.getBasicRemote().sendText(annaResponse);
 
             logger.info(
-                    "RAW WS: Sent message back to Unreal: HELLO PLAYER"
-            );
+                    "RAW WS: Sent message back to Unreal: {}",
+                    annaResponse);
 
-        } catch (IOException e) {
+        } catch (Exception e) {
 
             logger.error(
-                    "RAW WS: Error sending message back to Unreal: {}",
-                    e.getMessage()
-            );
+                    "Error processing gameplay event from session {}",
+                    session.getId(),
+                    e);
         }
     }
 
